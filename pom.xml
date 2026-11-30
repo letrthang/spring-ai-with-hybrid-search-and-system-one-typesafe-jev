@@ -5,7 +5,7 @@
 
     <groupId>com.example</groupId>
     <artifactId>ragdemo</artifactId>
-    <version>1.2.3</version>
+    <version>1.2.4</version>
     <packaging>jar</packaging>
     <name>RAG demo: System 1 + System 2 + Weaviate hybrid search</name>
 
@@ -25,8 +25,8 @@
 
     <properties>
         <java.version>25</java.version>
-        <vaadin.version>25.3.4</vaadin.version>
-        <spring-ai.version>2.1.0-RC1</spring-ai.version>
+        <vaadin.version>25.3.7</vaadin.version>
+        <spring-ai.version>2.1.0</spring-ai.version>
         <typesafe.version>0.1.0</typesafe.version>
     </properties>
 
