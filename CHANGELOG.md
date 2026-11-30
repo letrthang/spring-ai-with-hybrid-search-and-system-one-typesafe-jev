@@ -6,7 +6,13 @@ the project uses [Semantic Versioning](https://semver.org/). Branches: `develop`
 
 ## [Unreleased]
 
-- Docs: `MULTI_TASKS_MANAGEMENT_AND_AGENT_MEMORY.md` follows the simplified Gitflow: work starts from `develop`, task PRs merge into `develop` (squash), and `main` gets only a `release/vX.Y.Z` PR when the owner asks for a release.
+## [1.2.4] — 2026-11-30
+
+### Changed
+- **Vaadin 25.3.4 → 25.3.7.** Keeps the UI framework on the latest 25.3.x patch line; no code changes were needed.
+- **spring-ai-bom 2.1.0-RC1 → 2.1.0.** Moves Spring AI from the release candidate to the 2.1.0 GA BOM.
+- **Docs: `MULTI_TASKS_MANAGEMENT_AND_AGENT_MEMORY.md` follows the simplified Gitflow:** work starts from `develop`,
+  task PRs merge into `develop` (squash), and `main` gets only a `release/vX.Y.Z` PR when the owner asks for a release.
 
 ## [1.2.3] — 2026-11-09
 
