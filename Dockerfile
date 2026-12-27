@@ -5,6 +5,8 @@ COPY mvnw pom.xml ./
 COPY .mvn .mvn
 RUN ./mvnw -B -q dependency:go-offline || true
 COPY src src
+# Vaadin 25.4 downloads Node.js 26 into /root/.vaadin, and that binary needs libatomic.so.1 (missing on AL2023 minimal)
+RUN dnf install -y libatomic && dnf clean all
 RUN ./mvnw -B -q -DskipTests package
 
 # ---- run: the same Corretto image (it is a full JDK; JAVA_TOOL_OPTIONS caps its memory) ----
