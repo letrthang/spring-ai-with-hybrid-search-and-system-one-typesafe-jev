@@ -101,11 +101,11 @@ jobs:
             echo "::error::The heading '$HEADING' has no date. Write '## [$VERSION] — YYYY-MM-DD' (UTC)."; exit 1
           fi
 
-      - name: Set up JDK 25
+      - name: Set up JDK 27
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '27'
           cache: maven
 
       - name: Build and test
@@ -162,7 +162,7 @@ jobs:
           done
           {
             echo "### Deployed \`$TAG\` to Render"
-            echo "- Build and tests: \`./mvnw clean verify\` on JDK 25 (Temurin) — $TESTS_LINE."
+            echo "- Build and tests: \`./mvnw clean verify\` on JDK 27 (Temurin) — $TESTS_LINE."
             echo "- Render deploy hook called at $DEPLOY_TS; live at $(date -u +'%Y-%m-%d %H:%M:%S UTC') — $LIVE_CHECK."
             echo "- Live app: $LIVE_URL"
           } >> "$GITHUB_STEP_SUMMARY"

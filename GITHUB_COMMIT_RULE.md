@@ -125,7 +125,7 @@ There is no manual approval step. Only one deploy runs at a time (`concurrency: 
 | 1 | Resolve the tag, check out the tag, guard: the tag is on `main` | not `vX.Y.Z`; not on `main` | no |
 | 2 | Check the secret `RENDER_DEPLOY_HOOK_URL` | missing | no |
 | 3 | Check `pom.xml` and CHANGELOG | `pom.xml` version ≠ the tag's version; no dated `## [X.Y.Z] — YYYY-MM-DD` section | no |
-| 4 | JDK 25 + `./mvnw -B clean verify` | a test or the build fails | no |
+| 4 | JDK 27 + `./mvnw -B clean verify` | a test or the build fails | no |
 | 5 | **Trigger Render deploy** of the tagged commit (the hook URL + `&ref=<sha>`) | the hook call fails | **yes, from here** |
 | 6 | Wait until the live app runs the new version: 2 min, then `/actuator/info` `build.version` = the version and `/actuator/health` = `UP` (up to ~25 min more; the free plan builds the image and cold-starts, and the old instance answers meanwhile). A build without `/actuator/info` falls back to health only, with a warning | the new version never comes up | yes |
 
