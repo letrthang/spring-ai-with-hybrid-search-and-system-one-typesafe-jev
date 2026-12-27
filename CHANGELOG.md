@@ -6,6 +6,16 @@ the project uses [Semantic Versioning](https://semver.org/). Branches: `develop`
 
 ## [Unreleased]
 
+## [1.2.6] — 2026-12-27
+
+### Fixed
+- **The Render build works again: the Dockerfile moved to `amazoncorretto:27.0.1`.** The v1.2.5 deploy
+  (`dep-dcofgl4ipgvc73far4m0`) failed in the Docker build: Vaadin 25.4 downloads Node.js 26, whose binary needs
+  `libatomic.so.1`, missing from the `eclipse-temurin` image. The build stage now installs `libatomic tar gzip
+  unzip` (the minimal Corretto image also lacks the archive tools `mvnw` needs) and both stages use the official
+  `amazoncorretto:27.0.1` image. Verified with a full local `docker build` and a container smoke test
+  (`/actuator/health` UP on Java 27). The app code is unchanged from 1.2.5.
+
 ## [1.2.5] — 2026-12-27
 
 ### Changed
