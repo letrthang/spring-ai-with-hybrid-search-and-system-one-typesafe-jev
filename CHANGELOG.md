@@ -6,6 +6,19 @@ the project uses [Semantic Versioning](https://semver.org/). Branches: `develop`
 
 ## [Unreleased]
 
+## [1.2.5] — 2026-12-27
+
+### Changed
+- **Spring Boot 4.1.0 → 4.2.1.** Moves the framework to the latest 4.2.x patch; it fixes four CVEs (gRPC matcher state
+  leak, Actuator anonymous WebFlux access, Cloud Foundry JWT header log injection, session cookie `Secure` flag).
+- **Spring AI 2.1.0 → 2.1.1.** First maintenance release of the 2.1 line, built on Spring Boot 4.2.1; fixes three
+  CVEs (MCP server session idle timeout, `ParagraphPdfDocumentReader` denial of service, WebMVC MCP transport heap
+  exhaustion). Note: the default OpenAI models changed (`gpt-5.4-mini` chat, `gpt-image-2.6-flare` images); the app
+  builds its OpenAI client itself, so nothing here depends on those defaults.
+- **Vaadin 25.3.7 → 25.4.1.** Moves the UI framework to the latest 25.4.x line; no code changes were needed.
+- **Java 25 → 27.** The build, the Dockerfile (`eclipse-temurin:27-jdk` / `27-jre`), the deploy workflow (JDK 27) and
+  the docs now use Java 27. `./mvnw compile` verified on Corretto 27.0.1.1.
+
 ## [1.2.4] — 2026-11-30
 
 ### Changed
