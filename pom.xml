@@ -19,14 +19,14 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.0</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
     <properties>
-        <java.version>25</java.version>
-        <vaadin.version>25.3.7</vaadin.version>
-        <spring-ai.version>2.1.0</spring-ai.version>
+        <java.version>27</java.version>
+        <vaadin.version>25.4.1</vaadin.version>
+        <spring-ai.version>2.1.1</spring-ai.version>
         <typesafe.version>0.1.0</typesafe.version>
     </properties>
 

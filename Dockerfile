@@ -1,5 +1,5 @@
 # ---- build: Maven + the Vaadin production bundle (the Vaadin plugin downloads Node.js itself) ----
-FROM eclipse-temurin:25-jdk AS build
+FROM eclipse-temurin:27-jdk AS build
 WORKDIR /app
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
@@ -8,7 +8,7 @@ COPY src src
 RUN ./mvnw -B -q -DskipTests package
 
 # ---- run: a plain JRE ----
-FROM eclipse-temurin:25-jre
+FROM eclipse-temurin:27-jre
 WORKDIR /app
 COPY --from=build /app/target/ragdemo-*.jar app.jar
 # Render's free plan has 512 MB for the whole container. Budget: heap 50 % (~256 MB) + metaspace (~150 MB) + JIT

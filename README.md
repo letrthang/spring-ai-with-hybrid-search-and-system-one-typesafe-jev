@@ -10,7 +10,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="licence: Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-blue"></a>
   <img alt="status: demo" src="https://img.shields.io/badge/status-demo-orange">
-  <img alt="Java 25" src="https://img.shields.io/badge/Java-25-red">
+  <img alt="Java 27" src="https://img.shields.io/badge/Java-27-red">
   <img alt="Spring AI 2.0" src="https://img.shields.io/badge/Spring%20AI-2.0-6db33f">
   <img alt="Vaadin 25" src="https://img.shields.io/badge/Vaadin-25-00b4f0">
   <img alt="Weaviate: BM25 + vector" src="https://img.shields.io/badge/Weaviate-BM25%20%2B%20vector-2bb673">
@@ -234,7 +234,7 @@ Test cases and their latest results: [`docs/testing/test_cases.md`](docs/testing
 
 ## Run locally
 
-Needs **Java 25**. Maven comes with the wrapper; Node.js is downloaded by the Vaadin build.
+Needs **Java 27**. Maven comes with the wrapper; Node.js is downloaded by the Vaadin build.
 
 ```bash
 ./mvnw spring-boot:run                          # dev mode → http://localhost:8080, then open 🔑 Key Management
