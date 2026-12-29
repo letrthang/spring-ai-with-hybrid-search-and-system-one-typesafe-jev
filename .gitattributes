@@ -1,0 +1,2 @@
+# The Docker build runs this script on Linux: a Windows checkout (core.autocrlf=true) must keep its LF line endings.
+mvnw text eol=lf

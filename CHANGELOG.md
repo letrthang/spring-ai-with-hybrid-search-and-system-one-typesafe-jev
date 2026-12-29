@@ -6,6 +6,8 @@ the project uses [Semantic Versioning](https://semver.org/). Branches: `develop`
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-29
+
 ### Changed
 - **System 1 calls the private Laya Space with two credentials** (#180): a read-only Hugging Face token as
   `Authorization: Bearer` (`RAGDEMO_SYSTEM1_HF_TOKEN`) and this app's own service key as `X-API-Key`
@@ -21,6 +23,10 @@ the project uses [Semantic Versioning](https://semver.org/). Branches: `develop`
 ### Security
 - **The configured System 1 credentials are sent to the configured address only.** Before, an address typed in 🔑 Key
   Management also received the configured key.
+
+### Fixed
+- **`docker build` works from a Windows checkout.** `.gitattributes` keeps the LF line endings of `mvnw`; with Windows
+  line endings the build stopped with exit code 127.
 
 ## [1.2.6] — 2026-12-27
 
