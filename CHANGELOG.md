@@ -6,6 +6,22 @@ the project uses [Semantic Versioning](https://semver.org/). Branches: `develop`
 
 ## [Unreleased]
 
+### Changed
+- **System 1 calls the private Laya Space with two credentials** (#180): a read-only Hugging Face token as
+  `Authorization: Bearer` (`RAGDEMO_SYSTEM1_HF_TOKEN`) and this app's own service key as `X-API-Key`
+  (`RAGDEMO_SYSTEM1_KEY`). The built-in public test key is gone; it no longer works.
+- The Space, the model and the app URL have new names: `thannong-aimtas-erp-decision-laya`.
+- The ⚡ pill and 🔑 Key Management say what is wrong: a credential is missing, the token was refused or the service key
+  was refused. With a credential missing, the app starts and Laya is not called.
+
+### Added
+- **A question limit**, because all visitors share the owner's key: 3 questions a minute per visitor, 5 in total. The
+  message says when to ask again. A System 1 address of your own is not limited.
+
+### Security
+- **The configured System 1 credentials are sent to the configured address only.** Before, an address typed in 🔑 Key
+  Management also received the configured key.
+
 ## [1.2.6] — 2026-12-27
 
 ### Fixed

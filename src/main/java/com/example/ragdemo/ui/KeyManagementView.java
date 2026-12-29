@@ -23,8 +23,8 @@ import com.vaadin.flow.router.Route;
 import java.util.function.Supplier;
 
 /**
- * 🔑 Key Management: the only two keys the demo needs (Weaviate, OpenRouter), plus optional endpoints for people who
- * bring their own System 1 / System 2. Saved in the H2 file DB; every API call reads them from there.
+ * 🔑 Key Management: the keys of the three services, plus optional endpoints for people who bring their own System 1 /
+ * System 2. Keys and URLs are kept in memory only; every API call reads them from KeyStore.
  *
  * <p>A saved key is never sent back to the browser: the field stays empty and shows {@code ••••abcd} as a hint.
  * Leaving a key field empty keeps the saved key.
@@ -120,22 +120,27 @@ public class KeyManagementView extends Div implements HasDynamicTitle {
         Paragraph none = new Paragraph(Tr.t("keys.system1.none"));
         none.addClassNames("m-0", "text-sm");
         TextField url = new TextField(Tr.t("keys.system1.url"));
-        url.setValue(keys.get(KeyStore.SYSTEM1_URL));
+        url.setValue(keys.typedIn(KeyStore.SYSTEM1_URL) ? keys.get(KeyStore.SYSTEM1_URL) : "");
         url.setPlaceholder(KeyStore.DEFAULT_SYSTEM1_URL);
+        url.setHelperText(Tr.t("keys.system1.urlHelp"));
         url.setWidthFull();
+        PasswordField token = secretField(Tr.t("keys.system1.token"), KeyStore.SYSTEM1_TOKEN);
         PasswordField key = secretField(Tr.t("keys.system1.key"), KeyStore.SYSTEM1_KEY);
-        Details advanced = new Details(Tr.t("keys.system1.advanced"), url, key);
+        Details advanced = new Details(Tr.t("keys.system1.advanced"), url, token, key);
 
         return card(Tr.t("keys.system1.title"), Tr.t("keys.system1.what"),
                 ServiceStatus.Service.SYSTEM1, health::check,
                 () -> {
-                    keys.set(KeyStore.SYSTEM1_URL, url.getValue());
+                    keys.set(KeyStore.SYSTEM1_URL, url.getValue());   // first: a new address forgets the old credentials
+                    saveSecret(token, KeyStore.SYSTEM1_TOKEN);
                     saveSecret(key, KeyStore.SYSTEM1_KEY);
                 },
                 () -> {
                     keys.set(KeyStore.SYSTEM1_URL, "");
+                    keys.set(KeyStore.SYSTEM1_TOKEN, "");
                     keys.set(KeyStore.SYSTEM1_KEY, "");
                     url.clear();
+                    refreshSecret(token, KeyStore.SYSTEM1_TOKEN);
                     refreshSecret(key, KeyStore.SYSTEM1_KEY);
                 }, Tr.t("keys.defaults"),
                 none, advanced);

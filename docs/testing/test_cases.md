@@ -6,7 +6,7 @@ The **Results** table at the end records each run with its date and where it ran
 
 **Environments**
 - **Local-Real** — the app on `localhost:8080` with the owner's test keys: **Weaviate Cloud** (1.39.12, `text2vec-weaviate`,
-  HFresh index), **OpenRouter** free models, the **real public Laya** route.
+  HFresh index), **OpenRouter** free models, the **real Laya** Space (public until 2026-12-30, private since).
 - **Local-Docker** — the app + Weaviate 1.40.0 in Docker with a small local vectorizer (model2vec potion-8M, standing in
   for Weaviate Cloud's embeddings) + real Laya; System 2 a local stand-in. Used before the keys were available.
 - **Render** — <https://spring-ai-with-hybrid-search-and-system.onrender.com> (default keys from the service's
@@ -267,7 +267,7 @@ language only).
 
 ### TC-35 · What is not learned
 1. Ask a question the data cannot answer (e.g. `What is the capital of Peru?`).
-2. Ask while System 1 is busy (several questions within a minute on the public Laya route).
+2. Ask while System 1 is busy (Laya answers 429 when this app's calls for the minute are used up).
 
 **Expected:** step 1 nothing kept → no 🧠 chip (nothing to learn); an answer without [n] or saying it does not know →
 "🧠 Not learned — …"; step 2 "🧠 Not learned — System 1 was busy" while the answer itself is shown normally.
@@ -301,7 +301,7 @@ model) is skipped like a busy one (log "model not found (404) → next model").
 "N questions"); the answer lists earlier questions. No passage → no 🧠 Learn chip.
 
 ### TC-39 · Limits and failures
-1. Agentic mode on → ask several questions within a minute (the public Laya route gets busy).
+1. Agentic mode on → ask several questions within a minute (Laya gets busy, or the app's own question limit answers first).
 2. Turn Weaviate off (wrong key in 🔑) and ask.
 
 **Expected:** at most 6 tool calls per question; if System 1 is busy after the first search, Trace shows "… ⚡ System 1
