@@ -9,6 +9,7 @@ import com.example.ragdemo.rag.RagService;
 import com.example.ragdemo.weaviate.LearnedAnswers;
 import com.example.ragdemo.rag.ServiceStatus;
 import com.example.ragdemo.rag.ServiceStatus.Service;
+import com.example.ragdemo.system1.QuestionLimit;
 import com.example.ragdemo.system1.SystemOneHealth;
 import com.example.ragdemo.system2.SystemTwoHealth;
 import com.example.ragdemo.weaviate.WeaviateHealth;
@@ -29,6 +30,7 @@ import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.data.value.ValueChangeMode;
@@ -72,6 +74,7 @@ public class ChatView extends Div implements HasDynamicTitle {
 
     private final RagService rag;
     private final ChatHistoryService history;
+    private final QuestionLimit limit;
     private final Map<Service, Supplier<ServiceStatus>> checks = new EnumMap<>(Service.class);
     private final Map<Service, StatusPill> pills = new EnumMap<>(Service.class);
     private final Map<Service, ServiceStatus> statuses = new EnumMap<>(Service.class);
@@ -98,8 +101,9 @@ public class ChatView extends Div implements HasDynamicTitle {
     private Registration pollRegistration;
 
     public ChatView(RagService rag, ChatHistoryService history, WeaviateHealth weaviate, SystemOneHealth systemOne,
-                    SystemTwoHealth systemTwo, LearnedAnswers learned) {
+                    SystemTwoHealth systemTwo, LearnedAnswers learned, QuestionLimit limit) {
         this.learned = learned;
+        this.limit = limit;
         this.rag = rag;
         this.history = history;
         checks.put(Service.WEAVIATE, weaviate::check);
@@ -351,7 +355,8 @@ public class ChatView extends Div implements HasDynamicTitle {
         lead.addClassName("font-semibold");
         banner.add(lead, new InfoHint(Hint.FAIL_CLOSED));
         for (ServiceStatus s : notReady) banner.add(new Span(Tr.t(s.service().key()) + " — " + Tr.t(s.reason())));
-        if (notReady.stream().anyMatch(s -> s.reason().key().endsWith("noKey") || s.reason().key().endsWith("invalidKey"))) {
+        if (notReady.stream().anyMatch(s -> s.reason().key().endsWith("noKey") || s.reason().key().endsWith("noToken")
+                || s.reason().key().endsWith("invalidKey") || s.reason().key().endsWith("Refused"))) {
             banner.add(new RouterLink(Tr.t("chat.openKeys"), KeyManagementView.class));
         }
         if (notReady.stream().anyMatch(s -> s.reason().key().endsWith("empty") || s.reason().key().endsWith("noCollection")
@@ -365,6 +370,11 @@ public class ChatView extends Div implements HasDynamicTitle {
     private void submit() {
         String q = question.getValue().strip();
         if (q.isEmpty() || busy || !allReady()) return;
+        long wait = limit.tryAsk(VaadinSession.getCurrent().getSession().getId());
+        if (wait > 0) {   // the question stays in the box
+            Notification.show(Tr.t("chat.limit", wait));
+            return;
+        }
         busy = true;
         applyEnabled();
         if (sessionId == null) messages.removeAll();

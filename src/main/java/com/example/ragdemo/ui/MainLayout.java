@@ -29,7 +29,7 @@ import java.util.Locale;
 public class MainLayout extends AppLayout {
 
     private static final String GITHUB = AppVersion.GITHUB;
-    private static final String LAYA_MODEL = "https://huggingface.co/letrthang/aimtas-laya-multilingual-GGUF";
+    private static final String LAYA_MODEL = "https://huggingface.co/letrthang/thannong-aimtas-erp-decision-laya";
 
     public MainLayout() {
         H1 title = new H1(Tr.t("header.title"));

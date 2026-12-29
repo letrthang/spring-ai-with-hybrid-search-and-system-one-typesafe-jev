@@ -37,16 +37,6 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
-  # System 1 = Laya through the TypeSafe / Jev starter (spring-ai-starter-typesafe): it builds the default
-  # TypeSafeClient. The key is Laya's PUBLIC test key (rate limited, see the Laya README), not a secret; set your own
-  # with RAGDEMO_SYSTEM1_KEY. A URL / key typed in Key Management wins at runtime (LayaClient).
-  ai:
-    typesafe:
-      base-url: ${RAGDEMO_SYSTEM1_URL:https://letrthang-aimtas-system-one-decision-model-laya.hf.space}
-      api-key: ${RAGDEMO_SYSTEM1_KEY:laya-api-key-for-testing}
-      timeout: 60s
-      retry:
-        max-retries: 0   # a 429 / 503 is shown as the System 1 pill instead of being retried into the rate limit
 
 vaadin:
   launch-browser: false
@@ -69,9 +59,12 @@ ragdemo:
       key: ${RAGDEMO_WEAVIATE_KEY:}
     system2:
       key: ${RAGDEMO_OPENROUTER_KEY:}
+    # Laya's Space is private: it needs a read-only Hugging Face token AND this app's own service key. LayaClient builds
+    # the TypeSafe client from these three. Do not set spring.ai.typesafe.api-key: the starter can send only one key.
     system1:
-      url: ${spring.ai.typesafe.base-url}
-      key: ${spring.ai.typesafe.api-key}
+      url: ${RAGDEMO_SYSTEM1_URL:https://letrthang-thannong-aimtas-erp-decision-laya.hf.space}
+      token: ${RAGDEMO_SYSTEM1_HF_TOKEN:}
+      key: ${RAGDEMO_SYSTEM1_KEY:}
 
 # Code-flow logs: one line per RAG step (+ details at DEBUG). DEBUG locally, INFO on Render (set in the Dockerfile).
 logging:

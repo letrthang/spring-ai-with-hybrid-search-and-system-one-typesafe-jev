@@ -12,7 +12,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 // every default set here, so a key in someone's local application.yml can never leak into (or break) this test
 @SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:keys;DB_CLOSE_DELAY=-1",
         "ragdemo.defaults.weaviate.url=https://from-config.weaviate.cloud",
-        "ragdemo.defaults.weaviate.key=", "ragdemo.defaults.system2.key="})
+        "ragdemo.defaults.weaviate.key=", "ragdemo.defaults.system2.key=",
+        "ragdemo.defaults.system1.url=" + KeyStore.DEFAULT_SYSTEM1_URL,
+        "ragdemo.defaults.system1.token=owner-token", "ragdemo.defaults.system1.key=owner-key"})
 class KeyStoreTest {
 
     @Autowired
@@ -28,10 +30,11 @@ class KeyStoreTest {
     }
 
     @Test
-    void defaultsAreFreeModelsOpenRouterAndPublicLaya() {
+    void defaultsAreFreeModelsOpenRouterAndTheOwnersLaya() {
         assertThat(keys.system2Models()).isNotEmpty().allMatch(m -> m.endsWith(":free"));
         assertThat(keys.system2BaseUrl()).isEqualTo("https://openrouter.ai/api/v1");
-        assertThat(keys.system1Url()).isEqualTo(KeyStore.DEFAULT_SYSTEM1_URL);
+        assertThat(keys.system1()).isEqualTo(
+                new KeyStore.System1(KeyStore.DEFAULT_SYSTEM1_URL, "owner-token", "owner-key", true));
         assertThat(keys.system2Key()).isEmpty();
         assertThat(keys.weaviateKey()).isEmpty();
     }
@@ -81,6 +84,31 @@ class KeyStoreTest {
         assertThat(repository.findById(KeyStore.WEAVIATE_URL)).isEmpty();
         assertThat(repository.findById(KeyStore.SYSTEM2_MODELS)).isPresent(); // only the model list is stored
         assertThat(keys.masked(KeyStore.SYSTEM2_KEY)).doesNotContain("1234");
+    }
+
+    @Test
+    void aTypedSystemOneAddressNeverGetsTheOwnersCredentials() {
+        keys.set(KeyStore.SYSTEM1_URL, "https://visitor.example/");
+        assertThat(keys.system1()).isEqualTo(new KeyStore.System1("https://visitor.example", "", "", false));
+
+        keys.set(KeyStore.SYSTEM1_TOKEN, "visitor-token");
+        keys.set(KeyStore.SYSTEM1_KEY, "visitor-key");
+        assertThat(keys.system1())
+                .isEqualTo(new KeyStore.System1("https://visitor.example", "visitor-token", "visitor-key", false));
+
+        keys.set(KeyStore.SYSTEM1_URL, "https://another.example");   // nor what was typed for another address
+        assertThat(keys.system1()).isEqualTo(new KeyStore.System1("https://another.example", "", "", false));
+
+        keys.set(KeyStore.SYSTEM1_URL, "");
+        assertThat(keys.system1().token()).isEqualTo("owner-token");
+        keys.set(KeyStore.SYSTEM1_URL, KeyStore.DEFAULT_SYSTEM1_URL + "/");   // the owner's address, typed
+        assertThat(keys.system1().ownersSpace()).isTrue();
+        assertThat(keys.system1().key()).isEqualTo("owner-key");
+    }
+
+    @Test
+    void systemOneNeverPrintsItsCredentials() {
+        assertThat(keys.system1().toString()).doesNotContain("owner-token").doesNotContain("owner-key");
     }
 
     @Test

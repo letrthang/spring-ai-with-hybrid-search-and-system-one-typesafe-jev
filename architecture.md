@@ -28,7 +28,7 @@ flowchart LR
     B[🖥️ Browser<br/>Vaadin UI] <--> APP[☕ Spring Boot app]
     APP <--> H2[(💾 H2 file DB<br/>chat history + model list)]
     APP <-->|BM25 + nearText| W[(🗄️ Weaviate Cloud<br/>DemoDoc: passages + learned answers)]
-    APP <-->|TypeSafe SDK: POST /v1/systemone + test key| S1[⚡ System 1<br/>Laya on Hugging Face]
+    APP <-->|TypeSafe SDK: POST /v1/systemone + token + service key| S1[⚡ System 1<br/>Laya, private Hugging Face Space]
     APP <-->|OpenAI-compatible chat| S2[🧠 System 2<br/>OpenRouter free model]
 ```
 
@@ -38,7 +38,7 @@ flowchart LR
 | ☕ Spring Boot app | all the logic; runs on Render (Docker) or `localhost:8080` | — |
 | 💾 H2 file DB | `./data/ragdemo` — chat history and the System 2 model list (**never a key**) | — |
 | 🗄️ Weaviate Cloud | one collection `DemoDoc`: 3,000 passages (`kind = passage`) and the learned answers (`kind = learned`), with a keyword index (BM25) and vectors | ✅ URL + Admin key |
-| ⚡ System 1 | **Laya**, a *decision* model: answers yes/no questions with a probability | ❌ built-in public test key |
+| ⚡ System 1 | **Laya**, a *decision* model: answers yes/no questions with a probability | ✅ read-only Hugging Face token + service key (set by the site owner) |
 | 🧠 System 2 | an OpenRouter **free** chat model: writes text | ✅ API key |
 
 ## 3. One question, step by step
@@ -90,7 +90,7 @@ sequenceDiagram
 4. **System 1 — filter and re-rank**, with TypeSafe's `JevDocumentFilter` and `JevDocumentReranker`
    (`spring-ai-starter-typesafe` + `typesafe-spring-ai` 0.1.0, as in the
    [Spring blog post](https://spring.io/blog/2026/10/02/spring-ai-modular-rag-typesafe-jev)), pointed at Laya's
-   `/v1/systemone` with Laya's public test key. For each passage, Laya answers four typed questions, each as a
+   `/v1/systemone` with the Hugging Face token and the service key. For each passage, Laya answers four typed questions, each as a
    probability; the filter's policy applies them in order, the first match wins:
 
    | Question | Rule |
@@ -222,13 +222,14 @@ src/main/java/com/example/ragdemo/
 │   │                              lang + question) · list · count · forget
 │   └── WeaviateHealth.java        🟢 N passages / 🟡 empty or loaded by an older version / 🔴 down or bad key
 ├── system1/                       ⚡ Laya
-│   ├── LayaClient.java            the TypeSafeClient for the URL + key now (the starter's bean, or one for Key Management)
+│   ├── LayaClient.java            the TypeSafeClient for the URL + credentials now: sends the token and the service key
 │   ├── RecordingTypeSafeClient.java  wraps it per step: times + records every answer, fails closed (SystemDownException)
 │   ├── LayaQuestions.java         rewords JevDocumentFilter / JevDocumentReranker questions for Laya (same names)
 │   ├── AnswerVerifier.java        ⚡ checks ANSWERS: before learning (answers · grounded · injection) and before reuse
 │   ├── SystemOneFilter.java       DocumentPostProcessor on JevDocumentFilter: score every passage, keep / conflict / drop
 │   ├── SystemOneReranker.java     DocumentPostProcessor on JevDocumentReranker: Laya's answers_query score, best 3
-│   └── SystemOneHealth.java       GET /health
+│   ├── QuestionLimit.java         questions a minute with the owner's key: 3 per visitor, 5 in total
+│   └── SystemOneHealth.java       GET /health (token accepted?) + GET /v1/models (service key accepted?)
 ├── system2/                       🧠 OpenRouter
 │   ├── SystemTwoClient.java       Spring AI OpenAiChatModel; one OpenAI client pair per key (stale ones closed first);
 │   │                              step(): one 🛠 agent round — conversation + tools → text or tool calls
@@ -425,7 +426,8 @@ busy one.
 | Weaviate URL + Admin API key | 🔑 Key Management → **memory only** · default: env `RAGDEMO_WEAVIATE_URL`, `RAGDEMO_WEAVIATE_KEY` | key: yes |
 | OpenRouter API key | 🔑 Key Management → **memory only** · default: env `RAGDEMO_OPENROUTER_KEY` | yes |
 | OpenRouter models (free by default) | 🔑 Key Management → H2 | no |
-| System 2 base URL (default OpenRouter), System 1 URL + key (default Laya's Space + its public test key `laya-api-key-for-testing`, from `spring.ai.typesafe.*` / env `RAGDEMO_SYSTEM1_URL`, `RAGDEMO_SYSTEM1_KEY`) | 🔑 Key Management → Advanced → memory only | key: yes |
+| System 2 base URL (default OpenRouter) | 🔑 Key Management → Advanced → memory only | no |
+| System 1 URL (default: the private Laya Space), Hugging Face token (`Authorization: Bearer`) and service key (`X-API-Key`) | 🔑 Key Management → Advanced → memory only · default: env `RAGDEMO_SYSTEM1_URL`, `RAGDEMO_SYSTEM1_HF_TOKEN`, `RAGDEMO_SYSTEM1_KEY`. The configured credentials go to the configured URL only: a typed URL gets what was typed with it | token and key: yes |
 
 - Order of a value: **typed in 🔑 Key Management** (held in memory: never written to H2, gone after a restart) →
   else the **environment default** (set on Render under Environment; locally in the git-ignored

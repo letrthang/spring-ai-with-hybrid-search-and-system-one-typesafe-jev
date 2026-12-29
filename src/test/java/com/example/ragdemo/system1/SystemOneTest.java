@@ -109,7 +109,8 @@ class SystemOneTest {
     void layaStatusesMapToTheSystemOnePill() {
         assertThat(RecordingTypeSafeClient.failClosed(FakeLaya.status(429))).hasMessageContaining("status.system1.busy");
         assertThat(RecordingTypeSafeClient.failClosed(FakeLaya.status(503))).hasMessageContaining("status.system1.waking");
-        assertThat(RecordingTypeSafeClient.failClosed(FakeLaya.status(401))).hasMessageContaining("status.invalidKey");
+        assertThat(RecordingTypeSafeClient.failClosed(FakeLaya.status(401))).hasMessageContaining("status.system1.keyRefused");
+        assertThat(RecordingTypeSafeClient.failClosed(FakeLaya.status(404))).hasMessageContaining("status.system1.tokenRefused");
         assertThat(RecordingTypeSafeClient.failClosed(FakeLaya.status(500))).hasMessageContaining("status.http");
     }
 

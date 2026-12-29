@@ -14,7 +14,7 @@
   <img alt="Spring AI 2.0" src="https://img.shields.io/badge/Spring%20AI-2.0-6db33f">
   <img alt="Vaadin 25" src="https://img.shields.io/badge/Vaadin-25-00b4f0">
   <img alt="Weaviate: BM25 + vector" src="https://img.shields.io/badge/Weaviate-BM25%20%2B%20vector-2bb673">
-  <a href="https://huggingface.co/spaces/letrthang/aimtas-system-one-decision-model-laya"><img alt="System 1: Laya on Hugging Face" src="https://img.shields.io/badge/%F0%9F%A4%97%20System%201-Laya%20Space-ff9d00"></a>
+  <a href="https://huggingface.co/letrthang/thannong-aimtas-erp-decision-laya"><img alt="System 1: Laya on Hugging Face" src="https://img.shields.io/badge/%F0%9F%A4%97%20System%201-Laya%20model-ff9d00"></a>
   <img alt="System 2: OpenRouter free" src="https://img.shields.io/badge/System%202-OpenRouter%20free-c79a1e">
   <img alt="AI agentic mode: tool calling" src="https://img.shields.io/badge/%F0%9F%9B%A0%20AI%20agentic%20mode-tool%20calling-7c3aed">
   <img alt="self-learning" src="https://img.shields.io/badge/%F0%9F%A7%A0%20self--learning-verified%20answers-059669">
@@ -40,8 +40,8 @@
   <a href="architecture.md">Architecture</a>
 </p>
 
-> ⚡🤗 **System 1 runs on [Laya — a System One decision model on Hugging Face](https://huggingface.co/spaces/letrthang/aimtas-system-one-decision-model-laya)**
-> Public, free, no key: typed questions in, calibrated probabilities out. **[▶ Try it on the Space](https://huggingface.co/spaces/letrthang/aimtas-system-one-decision-model-laya)**
+> ⚡🤗 **System 1 runs on [Laya — a System One decision model on Hugging Face](https://huggingface.co/letrthang/thannong-aimtas-erp-decision-laya)**
+> Typed questions in, probabilities out. The model is public and free to download; the Space that serves it for this demo is private.
 
 ---
 
@@ -100,12 +100,13 @@ You only need **two accounts**. Everything else works out of the box.
 |---|---|---|---|---|
 | 🗄️ | **Vector DB** — Weaviate | — | a free **Weaviate Cloud** cluster: its **URL** + an **Admin API key** | any Weaviate you run yourself (URL + key) |
 | 🧠 | **System 2** — LLM that writes the answer | **OpenRouter**, free `…:free` models | an **OpenRouter API key** (free) | any OpenAI-compatible endpoint (e.g. Ollama) |
-| ⚡ | **System 1** — decision model that filters passages | **Laya** public demo route on Hugging Face — **no key** | nothing | your own Laya server |
+| ⚡ | **System 1** — decision model that filters passages | **Laya** in the owner's private Hugging Face Space | live site: nothing. Your own copy: your own Laya server | [your own Laya server](#system-1-default-or-your-own) |
 | ☁️ | **Hosting** | Render (free plan) | nothing to run locally | — |
 
 Enter everything in the app's **🔑 Key Management** menu (System 2 models are picked from a dropdown — 🆓 free first,
 💲 paid below). Keys are saved in the app's local file DB and read on every API call. Default keys can come from
-environment variables (`RAGDEMO_WEAVIATE_URL`, `RAGDEMO_WEAVIATE_KEY`, `RAGDEMO_OPENROUTER_KEY` — on Render:
+environment variables (`RAGDEMO_WEAVIATE_URL`, `RAGDEMO_WEAVIATE_KEY`, `RAGDEMO_OPENROUTER_KEY`, `RAGDEMO_SYSTEM1_HF_TOKEN`,
+`RAGDEMO_SYSTEM1_KEY` — on Render:
 service → **Environment**); a key saved in 🔑 Key Management wins over them, 🗑 Clear goes back to them. Render's disk
 is not persistent, so saved keys are lost on a restart or redeploy; the environment defaults stay.
 
@@ -126,7 +127,7 @@ is not persistent, so saved keys are lost on a restart or redeploy; the environm
 
 | Not needed | Why |
 |---|---|
-| Laya / Hugging Face token | the default System 1 uses Laya's public test key (built in) |
+| Laya / Hugging Face token, on the live site | the owner has set them. In your own copy, run [your own Laya server](#system-1-default-or-your-own): it needs no key |
 | OpenAI / Cohere embedding key | Weaviate's built-in vectorizer makes the vectors |
 | Render Deploy Hook | Repo secret `RENDER_DEPLOY_HOOK_URL`; `.github/workflows/deploy.yml` deploys a release tag `vX.Y.Z` on `main` through it |
 | Database password | H2 is a local file inside the app |
@@ -143,32 +144,31 @@ gets English passages (one fact, not the same fact three times).
 
 ## System 1: default or your own
 
-🤗 **[Laya on Hugging Face](https://huggingface.co/spaces/letrthang/aimtas-system-one-decision-model-laya)** — open the Space to try the model in your browser.
+🤗 **[Laya on Hugging Face](https://huggingface.co/letrthang/thannong-aimtas-erp-decision-laya)** — the public model, with instructions to run it yourself.
 
-**Default — nothing to do.** The app calls Laya's Jev-compatible API through the TypeSafe SDK
-(`spring-ai-starter-typesafe` + `typesafe-spring-ai` 0.1.0; `JevDocumentFilter` and `JevDocumentReranker`):
+**Default: the owner's private Space.** Visitors of the live site have nothing to enter. The app calls Laya's Jev-compatible
+API through the TypeSafe SDK (`spring-ai-starter-typesafe` + `typesafe-spring-ai` 0.1.0; `JevDocumentFilter` and
+`JevDocumentReranker`) and sends two credentials:
 
 ```
-POST https://letrthang-aimtas-system-one-decision-model-laya.hf.space/v1/systemone
-Authorization: Bearer laya-api-key-for-testing        # Laya's public test key — published on purpose, not a secret
+POST https://letrthang-thannong-aimtas-erp-decision-laya.hf.space/v1/systemone
+Authorization: Bearer <HF_TOKEN>       # a read-only Hugging Face token for this Space — checked by Hugging Face
+X-API-Key: <SERVICE_API_KEY>           # this app's own service key — checked by the Space
 ```
 
-```yaml
-spring:
-  ai:
-    typesafe:
-      base-url: ${RAGDEMO_SYSTEM1_URL:https://letrthang-aimtas-system-one-decision-model-laya.hf.space}
-      api-key: ${RAGDEMO_SYSTEM1_KEY:laya-api-key-for-testing}
-      timeout: 60s
-      retry: { max-retries: 0 }
-```
+| Environment variable | Meaning |
+|---|---|
+| `RAGDEMO_SYSTEM1_URL` | address of the Laya server; default: the private Space |
+| `RAGDEMO_SYSTEM1_HF_TOKEN` | the Hugging Face token. Use a fine-grained one with **read** access to this Space only, never one that can write |
+| `RAGDEMO_SYSTEM1_KEY` | the service key |
 
-- Limits of the test key: **30 calls / min** per IP (burst 15), 60 / min for all test-key users → `429` (🟡 busy). One question costs about 4 filter + up to 4 rerank + 1–2 answer-check calls, so a few questions a minute.
-- The test key works on `/v1/systemone` only; the Space swaps it for its own secret `LLAMA_API_KEY`, which never leaves the Space.
+- **Something wrong?** The ⚡ pill names it: a credential is missing, Hugging Face refused the token (`404`) or the Space refused the service key (`401`).
+- **Limits:** the Space allows this app 60 calls / min → `429` (🟡 busy). One question costs about 4 filter + up to 4 rerank + 1–2 answer-check calls, so the app accepts 3 questions a minute per visitor and 5 in total.
+- The two credentials are sent to the configured address only. An address typed in 🔑 Key Management gets only what was typed with it.
 - The Space sleeps when idle and takes about a minute to wake up.
 - **System 1 is required** — see [When a service is down](#when-a-service-is-down).
 
-**Your own (optional):** run Laya yourself (`pip install "laya[serve]"` then `laya-serve` → `http://localhost:8000`) or use your own key, and set the URL and key in 🔑 Key Management → System 1 → Advanced (or `RAGDEMO_SYSTEM1_URL` / `RAGDEMO_SYSTEM1_KEY`). Any server that speaks TypeSafe's `POST /v1/systemone` with a Bearer key works.
+**Your own (optional):** run Laya yourself (`pip install "laya[serve]"` then `laya-serve` → `http://localhost:8000`) and set its URL in 🔑 Key Management → System 1 → Advanced (or `RAGDEMO_SYSTEM1_URL`). Any server that speaks TypeSafe's `POST /v1/systemone` works. If it needs a Bearer key, enter that key in the token field.
 
 ## System 2: default or your own
 
