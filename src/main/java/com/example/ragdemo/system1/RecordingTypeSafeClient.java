@@ -127,7 +127,9 @@ public class RecordingTypeSafeClient extends TypeSafeClient {
             return switch (api.status()) {
                 case 429 -> new SystemDownException(SYSTEM1, "status.system1.busy");
                 case 503 -> new SystemDownException(SYSTEM1, "status.system1.waking");
-                case 401, 403 -> new SystemDownException(SYSTEM1, "status.invalidKey");
+                case 401 -> new SystemDownException(SYSTEM1, "status.system1.keyRefused");
+                // Hugging Face hides a private Space: 404 = no token, or one that may not read the Space
+                case 403, 404 -> new SystemDownException(SYSTEM1, "status.system1.tokenRefused");
                 default -> new SystemDownException(SYSTEM1, "status.http", api.status());
             };
         }

@@ -5,7 +5,7 @@
 
     <groupId>com.example</groupId>
     <artifactId>ragdemo</artifactId>
-    <version>1.2.6</version>
+    <version>1.3.0</version>
     <packaging>jar</packaging>
     <name>RAG demo: System 1 + System 2 + Weaviate hybrid search</name>
 
@@ -89,9 +89,9 @@
             <artifactId>spring-ai-openai</artifactId>
         </dependency>
 
-        <!-- System 1: the TypeSafe / Jev SDK pointed at Laya's /v1/systemone (Jev-compatible). The starter builds the
-             default TypeSafeClient from spring.ai.typesafe.* (Laya's URL + the public test key); a URL or key typed in
-             Key Management gets its own client (LayaClient). typesafe-spring-ai: JevDocumentFilter, JevDocumentReranker. -->
+        <!-- System 1: the TypeSafe / Jev SDK pointed at Laya's /v1/systemone (Jev-compatible). LayaClient builds the
+             TypeSafeClient itself, because the private Space needs two credentials and the starter's client sends one.
+             typesafe-spring-ai: JevDocumentFilter, JevDocumentReranker. -->
         <dependency>
             <groupId>org.springaicommunity</groupId>
             <artifactId>spring-ai-starter-typesafe</artifactId>

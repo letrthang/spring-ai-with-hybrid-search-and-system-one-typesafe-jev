@@ -247,7 +247,7 @@ public class RagAgent {
                         + "that you don't know." : result.toString().strip();
             } catch (SystemDownException e) {
                 // nothing checked yet: fail closed, like the pipeline. Otherwise this search just found nothing — an
-                // unchecked passage still never reaches the model (e.g. the public Laya route is busy after a few calls)
+                // unchecked passage still never reaches the model (e.g. Laya is busy after many calls in a minute)
                 if (numbered.isEmpty()) {
                     down = e;
                     return "The search failed.";

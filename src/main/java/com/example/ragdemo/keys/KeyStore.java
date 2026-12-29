@@ -8,6 +8,7 @@ import jakarta.annotation.PostConstruct;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -19,8 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>a value typed in 🔑 Key Management — <b>kept in memory only</b> for the connection settings (keys and URLs):
  *       never written to the database, gone after a restart;</li>
  *   <li>the default from the environment ({@code RAGDEMO_WEAVIATE_URL}, {@code RAGDEMO_WEAVIATE_KEY},
- *       {@code RAGDEMO_OPENROUTER_KEY} → {@code ragdemo.defaults.*}), read at runtime;</li>
- *   <li>a built-in default (free models, OpenRouter's URL, the public Laya).</li>
+ *       {@code RAGDEMO_OPENROUTER_KEY}, {@code RAGDEMO_SYSTEM1_*} → {@code ragdemo.defaults.*}), read at runtime;</li>
+ *   <li>a built-in default (free models, OpenRouter's URL, the address of the private Laya Space).</li>
  * </ol>
  * Only the System 2 model list is stored in H2. The owner's default keys and URL are never shown on the page.
  *
@@ -37,9 +38,12 @@ public class KeyStore {
     public static final String SYSTEM2_BASE_URL = "system2.baseUrl";
     public static final String SYSTEM2_MODELS = "system2.models";
     public static final String SYSTEM1_URL = "system1.url";
+    /** Sent as {@code Authorization: Bearer}: the Hugging Face token that may read the private Laya Space. */
+    public static final String SYSTEM1_TOKEN = "system1.token";
+    /** Sent as {@code X-API-Key}: this app's own service key for Laya. */
     public static final String SYSTEM1_KEY = "system1.key";
 
-    // ---- defaults: everything except the two keys works out of the box
+    // ---- defaults: everything except the keys works out of the box
     public static final String DEFAULT_SYSTEM2_BASE_URL = "https://openrouter.ai/api/v1";
     /**
      * Free OpenRouter models, tried in this order (the first that answers wins). Nemotron first: in the live check
@@ -50,16 +54,35 @@ public class KeyStore {
             "nvidia/nemotron-3-super-120b-a12b:free",
             "google/gemma-4-31b-it:free",
             "google/gemma-4-26b-a4b-it:free");
-    /** The public Laya Space; the app calls its Jev-compatible {@code /v1/systemone} through the TypeSafe SDK. */
-    public static final String DEFAULT_SYSTEM1_URL = "https://letrthang-aimtas-system-one-decision-model-laya.hf.space";
-    /** Laya's public test key (published on purpose, rate limited by the Space) — the default of spring.ai.typesafe.api-key. */
-    public static final String DEFAULT_SYSTEM1_KEY = "laya-api-key-for-testing";
+    /** The private Laya Space; the app calls its Jev-compatible {@code /v1/systemone} through the TypeSafe SDK. */
+    public static final String DEFAULT_SYSTEM1_URL = "https://letrthang-thannong-aimtas-erp-decision-laya.hf.space";
 
     /** Connection settings: what a visitor types is held in memory only — never stored in H2. */
     static final Set<String> IN_MEMORY = Set.of(WEAVIATE_URL, WEAVIATE_KEY, SYSTEM2_KEY, SYSTEM2_BASE_URL,
-            SYSTEM1_URL, SYSTEM1_KEY);
+            SYSTEM1_URL, SYSTEM1_TOKEN, SYSTEM1_KEY);
     /** The secrets among them: never shown, not even in part. */
-    static final Set<String> SECRETS = Set.of(WEAVIATE_KEY, SYSTEM2_KEY, SYSTEM1_KEY);
+    static final Set<String> SECRETS = Set.of(WEAVIATE_KEY, SYSTEM2_KEY, SYSTEM1_TOKEN, SYSTEM1_KEY);
+
+    /**
+     * System 1's address and the two credentials that belong to it, read together.
+     *
+     * @param ownersSpace the site owner's private Space: it needs both credentials
+     */
+    public record System1(String url, String token, String key, boolean ownersSpace) {
+
+        /** The status key of what is missing, or null when Laya can be called. */
+        public String missing() {
+            if (!ownersSpace) return null;   // a server of your own decides itself what it needs
+            if (token.isBlank()) return "status.system1.noToken";
+            return key.isBlank() ? "status.system1.noKey" : null;
+        }
+
+        /** Never prints a credential. */
+        @Override
+        public String toString() {
+            return "System1[" + url + "]";
+        }
+    }
 
     private final ApiSettingRepository repository;
     private final Environment environment;
@@ -105,12 +128,18 @@ public class KeyStore {
         return models.isEmpty() ? DEFAULT_SYSTEM2_MODELS : models;
     }
 
-    public String system1Url() {
-        return stripSlash(orDefault(get(SYSTEM1_URL), DEFAULT_SYSTEM1_URL));
-    }
-
-    public String system1Key() {
-        return orDefault(get(SYSTEM1_KEY), DEFAULT_SYSTEM1_KEY);
+    /**
+     * System 1 as it is now. <b>The configured token and key go to the configured address only:</b> an address typed in
+     * Key Management gets the credentials typed with it, or none. The typed address is read once, so a change made at
+     * the same moment can never pair a typed address with the owner's credentials.
+     */
+    public System1 system1() {
+        String own = stripSlash(orDefault(configured(SYSTEM1_URL), DEFAULT_SYSTEM1_URL));
+        String typedUrl = typed(SYSTEM1_URL);
+        if (typedUrl != null && !stripSlash(typedUrl).equals(own)) {
+            return new System1(stripSlash(typedUrl), orEmpty(typed(SYSTEM1_TOKEN)), orEmpty(typed(SYSTEM1_KEY)), false);
+        }
+        return new System1(own, get(SYSTEM1_TOKEN), get(SYSTEM1_KEY), own.endsWith(".hf.space"));
     }
 
     // ---- read / write
@@ -158,8 +187,11 @@ public class KeyStore {
     public void set(String name, String value) {
         boolean blank = value == null || value.isBlank();
         if (IN_MEMORY.contains(name)) {
-            if (blank) memory.remove(name);
-            else memory.put(name, value.strip());
+            String before = blank ? memory.remove(name) : memory.put(name, value.strip());
+            if (name.equals(SYSTEM1_URL) && !Objects.equals(before, blank ? null : value.strip())) {
+                memory.remove(SYSTEM1_TOKEN);   // typed credentials belong to the address they were typed with
+                memory.remove(SYSTEM1_KEY);
+            }
         } else if (blank) {
             repository.deleteById(name);
         } else {
@@ -188,6 +220,10 @@ public class KeyStore {
     public static String mask(String secret) {
         if (secret == null || secret.isBlank()) return "";
         return "••••" + (secret.length() > 8 ? secret.substring(secret.length() - 4) : "");
+    }
+
+    private static String orEmpty(String value) {
+        return value == null ? "" : value;
     }
 
     private static String orDefault(String value, String fallback) {
