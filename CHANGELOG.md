@@ -6,6 +6,8 @@ the project uses [Semantic Versioning](https://semver.org/). Branches: `develop`
 
 ## [Unreleased]
 
+## [1.3.2] — 2026-12-30
+
 ### Security
 - **The site owner's OpenRouter and Weaviate keys are sent to the owner's addresses only.** Before, an address typed in
   🔑 Key Management without a key was called with the owner's key. Now an address of your own needs a key of your own;
