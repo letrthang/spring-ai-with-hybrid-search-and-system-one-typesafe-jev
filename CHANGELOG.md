@@ -6,6 +6,10 @@ the project uses [Semantic Versioning](https://semver.org/). Branches: `develop`
 
 ## [Unreleased]
 
+### Added
+- The Weaviate logo in the header, between Hugging Face and GitHub, linked to weaviate.io. The logos stand closer
+  together to make room for it, and their names show from 1900 px instead of 1800 px.
+
 ## [1.3.0] — 2026-12-29
 
 ### Changed

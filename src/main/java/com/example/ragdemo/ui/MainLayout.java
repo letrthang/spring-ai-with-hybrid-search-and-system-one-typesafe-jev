@@ -22,8 +22,8 @@ import java.util.Locale;
  * <p>The header title sits in the centre; along the header's bottom border two slow wave lines drift like an ocean
  * swell. Pure CSS (no script, no image file), and everything stands still for people who ask for reduced motion.
  * On the left, after ☰: the version this build runs (the release version on the live site), linked to its release
- * notes — in the drawer instead below 1100 px. On the right: the Spring AI, Vaadin, Hugging Face (Laya model) and GitHub
- * logos and the language dropdown (English · Tiếng Việt · 日本語).
+ * notes — in the drawer instead below 1100 px. On the right: the Spring AI, Vaadin, Hugging Face (Laya model), Weaviate
+ * and GitHub logos and the language dropdown (English · Tiếng Việt · 日本語).
  */
 @Layout
 public class MainLayout extends AppLayout {
@@ -97,8 +97,9 @@ public class MainLayout extends AppLayout {
     }
 
     /**
-     * "Built with" Spring AI and Vaadin logos, then the Laya model on Hugging Face and this repository on GitHub
-     * (WebP; Spring AI logo from spring.io, Vaadin and GitHub from simple-icons, Hugging Face from huggingface.co).
+     * "Built with" Spring AI and Vaadin logos, then the Laya model on Hugging Face, Weaviate and this repository on GitHub
+     * (WebP; Spring AI logo from spring.io, Vaadin and GitHub from simple-icons, Hugging Face from huggingface.co,
+     * Weaviate from its GitHub organisation).
      */
     private static Div builtWith() {
         Anchor github = logo("icons/github.webp", "GitHub", GITHUB, Tr.t("header.sourceCode"));
@@ -108,8 +109,9 @@ public class MainLayout extends AppLayout {
                         Tr.t("header.builtWith", "Spring AI")),
                 logo("icons/vaadin.webp", "Vaadin", "https://vaadin.com", Tr.t("header.builtWith", "Vaadin")),
                 logo("icons/huggingface.webp", "Hugging Face", LAYA_MODEL, Tr.t("header.layaModel")),
+                logo("icons/weaviate.webp", "Weaviate", "https://weaviate.io", Tr.t("header.builtWith", "Weaviate")),
                 github);
-        logos.addClassNames("flex", "items-center", "gap-3");
+        logos.addClassNames("flex", "items-center", "gap-1");
         return logos;
     }
 
