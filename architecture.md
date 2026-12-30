@@ -432,7 +432,10 @@ busy one.
 - Order of a value: **typed in 🔑 Key Management** (held in memory: never written to H2, gone after a restart) →
   else the **environment default** (set on Render under Environment; locally in the git-ignored
   `./application-local.yml`) → else the built-in default. 🗑 Clear forgets the typed one, so the default applies again.
-- Every API call asks `KeyStore` **at the moment of the call**, so a newly typed key works at once.
+- **A key belongs to its address.** The owner's keys go to the owner's addresses only. A typed address gets the key typed
+  with it, or none: then Weaviate and System 2 are not called and the page warns. A new address forgets the old typed key.
+- Every API call asks `KeyStore` **at the moment of the call**, so a newly typed key works at once. It gets the address and
+  the key together, so a change at that moment cannot mix them.
 - Keys are never logged, never shown (not even in part — the page only says "🔒 default (set by the site owner)" or "🔑 your key is in use (hidden)"), never
   put in a trace hop, never committed. The owner's default Weaviate host is masked too.
 

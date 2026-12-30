@@ -49,7 +49,7 @@ public class WeaviateRecords {
             }
         }
         // the site owner's default cluster host is masked; the REST address is still readable as a lesson
-        String cluster = keys.shownUrl(KeyStore.WEAVIATE_URL, WeaviateHealth.withScheme(keys.weaviateUrl()));
+        String cluster = keys.shownUrl(KeyStore.WEAVIATE_URL, KeyStore.withScheme(keys.weaviate().url()));
         return new StoredRecord(cluster, DemoDocCollection.NAME, o.uuid(),
                 o.properties() == null ? Map.of() : o.properties(), o.createdAt(), o.lastUpdatedAt(), vector);
     }

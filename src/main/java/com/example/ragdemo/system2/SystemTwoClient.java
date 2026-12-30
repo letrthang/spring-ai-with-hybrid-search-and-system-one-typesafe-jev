@@ -73,9 +73,9 @@ public class SystemTwoClient {
     }
 
     public Answer generate(String system, String user) {
-        String key = keys.system2Key();
-        if (key.isBlank()) throw new SystemDownException(SYSTEM2, "status.system2.noKey");
-        String baseUrl = keys.system2BaseUrl();
+        KeyStore.Connection connection = connection();
+        String key = connection.key();
+        String baseUrl = connection.url();
 
         List<String> skipped = new ArrayList<>();
         for (String model : keys.system2Models()) {
@@ -116,9 +116,9 @@ public class SystemTwoClient {
      * one); otherwise the model chosen in the first step answers the whole conversation.
      */
     public Step step(List<Message> conversation, List<ToolCallback> tools, String model) {
-        String key = keys.system2Key();
-        if (key.isBlank()) throw new SystemDownException(SYSTEM2, "status.system2.noKey");
-        String baseUrl = keys.system2BaseUrl();
+        KeyStore.Connection connection = connection();
+        String key = connection.key();
+        String baseUrl = connection.url();
 
         List<String> skipped = new ArrayList<>();
         for (String m : model == null ? keys.system2Models() : List.of(model)) {
@@ -146,6 +146,14 @@ public class SystemTwoClient {
             }
         }
         throw new SystemDownException(SYSTEM2, "status.system2.allFailed", String.join("; ", skipped));
+    }
+
+    /** The base URL and the key that belongs to it, read together. */
+    private KeyStore.Connection connection() {
+        KeyStore.Connection connection = keys.system2();
+        String missing = connection.missing("status.system2.noKey");
+        if (missing != null) throw new SystemDownException(SYSTEM2, missing);
+        return connection;
     }
 
     /** One agent request to the chat model (no ChatClient, so no tool is run for us). Tests override this. */

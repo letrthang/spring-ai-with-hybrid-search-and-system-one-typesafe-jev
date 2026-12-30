@@ -8,7 +8,6 @@ import jakarta.annotation.PostConstruct;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -24,6 +23,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>a built-in default (free models, OpenRouter's URL, the address of the private Laya Space).</li>
  * </ol>
  * Only the System 2 model list is stored in H2. The owner's default keys and URL are never shown on the page.
+ *
+ * <p><b>A key belongs to its address.</b> The configured keys go to the configured addresses only: an address typed in
+ * Key Management gets the key typed with it, or none.
  *
  * <p>Every caller (Weaviate, System 1, System 2) asks this class <b>at the moment of each call</b>. Nothing caches a key,
  * so a key saved a second ago is used by the very next call.
@@ -62,6 +64,29 @@ public class KeyStore {
             SYSTEM1_URL, SYSTEM1_TOKEN, SYSTEM1_KEY);
     /** The secrets among them: never shown, not even in part. */
     static final Set<String> SECRETS = Set.of(WEAVIATE_KEY, SYSTEM2_KEY, SYSTEM1_TOKEN, SYSTEM1_KEY);
+    /** The address each secret belongs to: it is never sent anywhere else. */
+    private static final Map<String, String> ADDRESS_OF = Map.of(WEAVIATE_KEY, WEAVIATE_URL,
+            SYSTEM2_KEY, SYSTEM2_BASE_URL, SYSTEM1_TOKEN, SYSTEM1_URL, SYSTEM1_KEY, SYSTEM1_URL);
+
+    /**
+     * The address of Weaviate or System 2 and the key that belongs to it, read together.
+     *
+     * @param ownersAddress false for an address typed in Key Management: the owner's key is not used there
+     */
+    public record Connection(String url, String key, boolean ownersAddress) {
+
+        /** The status key of what is missing ({@code noKey} at the owner's address), or null when it can be called. */
+        public String missing(String noKey) {
+            if (!url.isBlank() && !key.isBlank()) return null;
+            return ownersAddress ? noKey : "status.ownKeyMissing";
+        }
+
+        /** Never prints the key. */
+        @Override
+        public String toString() {
+            return "Connection[" + url + "]";
+        }
+    }
 
     /**
      * System 1's address and the two credentials that belong to it, read together.
@@ -104,20 +129,14 @@ public class KeyStore {
 
     // ---- typed getters (blank = not set)
 
-    public String weaviateUrl() {
-        return stripSlash(get(WEAVIATE_URL));
+    /** Weaviate as it is now. Read once per call: address and key always belong together. */
+    public synchronized Connection weaviate() {
+        return new Connection(address(WEAVIATE_URL), get(WEAVIATE_KEY), atOwnersAddress(WEAVIATE_URL));
     }
 
-    public String weaviateKey() {
-        return get(WEAVIATE_KEY);
-    }
-
-    public String system2Key() {
-        return get(SYSTEM2_KEY);
-    }
-
-    public String system2BaseUrl() {
-        return stripSlash(orDefault(get(SYSTEM2_BASE_URL), DEFAULT_SYSTEM2_BASE_URL));
+    /** System 2 as it is now. Read once per call: address and key always belong together. */
+    public synchronized Connection system2() {
+        return new Connection(address(SYSTEM2_BASE_URL), get(SYSTEM2_KEY), atOwnersAddress(SYSTEM2_BASE_URL));
     }
 
     /** One model per line in the UI; blank lines ignored. */
@@ -128,18 +147,42 @@ public class KeyStore {
         return models.isEmpty() ? DEFAULT_SYSTEM2_MODELS : models;
     }
 
-    /**
-     * System 1 as it is now. <b>The configured token and key go to the configured address only:</b> an address typed in
-     * Key Management gets the credentials typed with it, or none. The typed address is read once, so a change made at
-     * the same moment can never pair a typed address with the owner's credentials.
-     */
-    public System1 system1() {
-        String own = stripSlash(orDefault(configured(SYSTEM1_URL), DEFAULT_SYSTEM1_URL));
-        String typedUrl = typed(SYSTEM1_URL);
-        if (typedUrl != null && !stripSlash(typedUrl).equals(own)) {
-            return new System1(stripSlash(typedUrl), orEmpty(typed(SYSTEM1_TOKEN)), orEmpty(typed(SYSTEM1_KEY)), false);
-        }
-        return new System1(own, get(SYSTEM1_TOKEN), get(SYSTEM1_KEY), own.endsWith(".hf.space"));
+    /** System 1 as it is now. Read once per call: address and credentials always belong together. */
+    public synchronized System1 system1() {
+        String url = address(SYSTEM1_URL);
+        return new System1(url, get(SYSTEM1_TOKEN), get(SYSTEM1_KEY),
+                atOwnersAddress(SYSTEM1_URL) && url.endsWith(".hf.space"));
+    }
+
+    /** The address in use: the typed one, else the owner's. */
+    private String address(String urlName) {
+        return atOwnersAddress(urlName) ? ownersAddress(urlName) : stripSlash(typed(urlName));
+    }
+
+    /** The configured address, else the built-in one (Weaviate has none). */
+    private String ownersAddress(String urlName) {
+        return stripSlash(orDefault(configured(urlName), switch (urlName) {
+            case SYSTEM1_URL -> DEFAULT_SYSTEM1_URL;
+            case SYSTEM2_BASE_URL -> DEFAULT_SYSTEM2_BASE_URL;
+            default -> "";
+        }));
+    }
+
+    /** True when no address is typed, or the typed one is exactly the owner's. */
+    private boolean atOwnersAddress(String urlName) {
+        String typed = typed(urlName);
+        return typed == null || withScheme(stripSlash(typed)).equals(withScheme(ownersAddress(urlName)));
+    }
+
+    /** False only for a secret whose address is typed: the owner's secret must not go there. */
+    private boolean mayUseConfigured(String name) {
+        String urlName = ADDRESS_OF.get(name);
+        return urlName == null || atOwnersAddress(urlName);
+    }
+
+    /** True when a typed address has no key typed for it. Weaviate and System 2 only: your own System 1 may need none. */
+    public synchronized boolean ownKeyMissing(String name) {
+        return (name.equals(WEAVIATE_KEY) || name.equals(SYSTEM2_KEY)) && !mayUseConfigured(name) && !has(name);
     }
 
     // ---- read / write
@@ -147,11 +190,12 @@ public class KeyStore {
     /**
      * The value saved in Key Management; if none, the default from the configuration ({@code ragdemo.defaults.*} in
      * application.yml, filled from environment variables or a git-ignored application-local.yml — see README);
-     * else "".
+     * else "". The default of a key is not used while another address is typed for it.
      */
-    public String get(String name) {
+    public synchronized String get(String name) {
         String typed = typed(name);
-        return typed != null ? typed : configured(name);
+        if (typed != null) return typed;
+        return mayUseConfigured(name) ? configured(name) : "";
     }
 
     /** What was typed in Key Management (memory for connection settings, H2 for the model list), or null. */
@@ -166,8 +210,8 @@ public class KeyStore {
     }
 
     /** True when the value comes from the configuration (the site owner's default), not from Key Management. */
-    public boolean fromConfig(String name) {
-        return typed(name) == null && !configured(name).isBlank();
+    public synchronized boolean fromConfig(String name) {
+        return typed(name) == null && mayUseConfigured(name) && !configured(name).isBlank();
     }
 
     /** Forgets every typed connection setting (tests). */
@@ -182,15 +226,20 @@ public class KeyStore {
 
     /**
      * Uses a value from now on; a blank value removes it (so the default applies again). Connection settings stay in
-     * memory; only the model list is written to H2.
+     * memory; only the model list is written to H2. A new address forgets the credentials typed for the old one, so
+     * save the address first.
      */
-    public void set(String name, String value) {
+    public synchronized void set(String name, String value) {
         boolean blank = value == null || value.isBlank();
         if (IN_MEMORY.contains(name)) {
-            String before = blank ? memory.remove(name) : memory.put(name, value.strip());
-            if (name.equals(SYSTEM1_URL) && !Objects.equals(before, blank ? null : value.strip())) {
-                memory.remove(SYSTEM1_TOKEN);   // typed credentials belong to the address they were typed with
-                memory.remove(SYSTEM1_KEY);
+            boolean isAddress = ADDRESS_OF.containsValue(name);
+            String before = isAddress ? address(name) : null;
+            if (blank) memory.remove(name);
+            else memory.put(name, value.strip());
+            if (isAddress && !address(name).equals(before)) {
+                ADDRESS_OF.forEach((secret, urlName) -> {
+                    if (urlName.equals(name)) memory.remove(secret);
+                });
             }
         } else if (blank) {
             repository.deleteById(name);
@@ -222,15 +271,16 @@ public class KeyStore {
         return "••••" + (secret.length() > 8 ? secret.substring(secret.length() - 4) : "");
     }
 
-    private static String orEmpty(String value) {
-        return value == null ? "" : value;
-    }
-
     private static String orDefault(String value, String fallback) {
         return value.isBlank() ? fallback : value;
     }
 
     private static String stripSlash(String url) {
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    /** Weaviate Cloud shows the REST endpoint without "https://"; people paste it either way. */
+    public static String withScheme(String url) {
+        return url.startsWith("http://") || url.startsWith("https://") ? url : "https://" + url;
     }
 }

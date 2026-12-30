@@ -101,16 +101,16 @@ public class WeaviateConnector {
     }
 
     private synchronized WeaviateClient client() throws Exception {
-        String url = keys.weaviateUrl();
-        String key = keys.weaviateKey();
-        if (url.isBlank() || key.isBlank()) {
-            throw new SystemDownException(WEAVIATE, "status.weaviate.noKey");
-        }
+        KeyStore.Connection connection = keys.weaviate();
+        String missing = connection.missing("status.weaviate.noKey");
+        if (missing != null) throw new SystemDownException(WEAVIATE, missing);
+        String url = KeyStore.withScheme(connection.url());
+        String key = connection.key();
         String identity = url + "\n" + key;
         if (client == null || !identity.equals(builtFor)) {
             close();
-            log.info("🗄️ opening a Weaviate client for {}", WeaviateHealth.withScheme(url));   // never the key
-            client = open(WeaviateHealth.withScheme(url), key);
+            log.info("🗄️ opening a Weaviate client for {}", url);   // never the key
+            client = open(url, key);
             builtFor = identity;
         }
         return client;

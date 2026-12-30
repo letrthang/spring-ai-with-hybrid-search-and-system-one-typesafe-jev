@@ -37,17 +37,16 @@ public class WeaviateHealth {
     }
 
     public ServiceStatus check() {
-        String url = keys.weaviateUrl();
-        if (url.isBlank() || keys.weaviateKey().isBlank()) {
-            return ServiceStatus.down(WEAVIATE, "status.weaviate.noKey");
-        }
-        String base = withScheme(url);
+        KeyStore.Connection connection = keys.weaviate();
+        String missing = connection.missing("status.weaviate.noKey");
+        if (missing != null) return ServiceStatus.down(WEAVIATE, missing);
+        String base = KeyStore.withScheme(connection.url());
         try {
             HttpResponse<String> ready = Http.get(base + "/v1/.well-known/ready", null, Duration.ofSeconds(15));
             if (ready.statusCode() != 200) {
                 return ServiceStatus.down(WEAVIATE, "status.weaviate.notReady", ready.statusCode());
             }
-            HttpResponse<String> schema = Http.get(base + "/v1/schema", keys.weaviateKey(), Duration.ofSeconds(15));
+            HttpResponse<String> schema = Http.get(base + "/v1/schema", connection.key(), Duration.ofSeconds(15));
             if (schema.statusCode() == 401 || schema.statusCode() == 403) {
                 return ServiceStatus.down(WEAVIATE, "status.invalidKey");
             }
@@ -91,10 +90,5 @@ public class WeaviateHealth {
             }
         }
         return false;
-    }
-
-    /** Weaviate Cloud shows the REST endpoint without "https://"; people paste it either way. */
-    static String withScheme(String url) {
-        return url.startsWith("http://") || url.startsWith("https://") ? url : "https://" + url;
     }
 }

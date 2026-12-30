@@ -32,19 +32,19 @@ class KeyStoreTest {
     @Test
     void defaultsAreFreeModelsOpenRouterAndTheOwnersLaya() {
         assertThat(keys.system2Models()).isNotEmpty().allMatch(m -> m.endsWith(":free"));
-        assertThat(keys.system2BaseUrl()).isEqualTo("https://openrouter.ai/api/v1");
+        assertThat(keys.system2().url()).isEqualTo("https://openrouter.ai/api/v1");
         assertThat(keys.system1()).isEqualTo(
                 new KeyStore.System1(KeyStore.DEFAULT_SYSTEM1_URL, "owner-token", "owner-key", true));
-        assertThat(keys.system2Key()).isEmpty();
-        assertThat(keys.weaviateKey()).isEmpty();
+        assertThat(keys.system2().key()).isEmpty();
+        assertThat(keys.weaviate().key()).isEmpty();
     }
 
     @Test
     void savedValuesAreReadBackAndBlankRemovesThem() {
         keys.set(KeyStore.SYSTEM2_KEY, "  sk-or-v1-abcdefgh1234 ");
         keys.set(KeyStore.WEAVIATE_URL, "https://demo.weaviate.cloud/");
-        assertThat(keys.system2Key()).isEqualTo("sk-or-v1-abcdefgh1234");
-        assertThat(keys.weaviateUrl()).isEqualTo("https://demo.weaviate.cloud");
+        assertThat(keys.system2().key()).isEqualTo("sk-or-v1-abcdefgh1234");
+        assertThat(keys.weaviate().url()).isEqualTo("https://demo.weaviate.cloud");
 
         keys.set(KeyStore.SYSTEM2_KEY, " ");
         assertThat(keys.has(KeyStore.SYSTEM2_KEY)).isFalse();
@@ -65,11 +65,11 @@ class KeyStoreTest {
 
     @Test
     void configuredDefaultIsUsedUntilAKeyIsSavedInKeyManagement() {
-        assertThat(keys.weaviateUrl()).isEqualTo("https://from-config.weaviate.cloud");
+        assertThat(keys.weaviate().url()).isEqualTo("https://from-config.weaviate.cloud");
         assertThat(keys.fromConfig(KeyStore.WEAVIATE_URL)).isTrue();
 
         keys.set(KeyStore.WEAVIATE_URL, "https://saved.weaviate.cloud");
-        assertThat(keys.weaviateUrl()).isEqualTo("https://saved.weaviate.cloud");
+        assertThat(keys.weaviate().url()).isEqualTo("https://saved.weaviate.cloud");
         assertThat(keys.fromConfig(KeyStore.WEAVIATE_URL)).isFalse();
     }
 
@@ -79,7 +79,7 @@ class KeyStoreTest {
         keys.set(KeyStore.WEAVIATE_URL, "https://mine.weaviate.cloud");
         keys.set(KeyStore.SYSTEM2_MODELS, "a:free");
 
-        assertThat(keys.system2Key()).isEqualTo("sk-or-v1-secret-1234");   // used…
+        assertThat(keys.system2().key()).isEqualTo("sk-or-v1-secret-1234");   // used…
         assertThat(repository.findById(KeyStore.SYSTEM2_KEY)).isEmpty();      // …but not stored
         assertThat(repository.findById(KeyStore.WEAVIATE_URL)).isEmpty();
         assertThat(repository.findById(KeyStore.SYSTEM2_MODELS)).isPresent(); // only the model list is stored
@@ -107,8 +107,10 @@ class KeyStoreTest {
     }
 
     @Test
-    void systemOneNeverPrintsItsCredentials() {
+    void credentialsAreNeverPrinted() {
         assertThat(keys.system1().toString()).doesNotContain("owner-token").doesNotContain("owner-key");
+        keys.set(KeyStore.SYSTEM2_KEY, "sk-or-v1-secret");
+        assertThat(keys.system2().toString()).doesNotContain("sk-or-v1-secret");
     }
 
     @Test

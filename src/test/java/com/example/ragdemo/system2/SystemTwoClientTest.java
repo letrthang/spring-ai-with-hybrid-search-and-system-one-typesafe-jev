@@ -27,8 +27,8 @@ class SystemTwoClientTest {
 
     @BeforeEach
     void keys() {
-        when(keys.system2Key()).thenReturn("sk-or-v1-test");
-        when(keys.system2BaseUrl()).thenReturn("https://openrouter.ai/api/v1");
+        when(keys.system2()).thenReturn(
+                new KeyStore.Connection("https://openrouter.ai/api/v1", "sk-or-v1-test", true));
         when(keys.system2Models()).thenReturn(List.of("a:free", "b:free", "c:free"));
     }
 
@@ -90,9 +90,12 @@ class SystemTwoClientTest {
 
     @Test
     void noKeyIsSystemDownWithoutAnyCall() {
-        when(keys.system2Key()).thenReturn("");
+        when(keys.system2()).thenReturn(new KeyStore.Connection("https://openrouter.ai/api/v1", "", true));
         assertThatThrownBy(() -> client(m -> answer("x")).generate("sys", "q"))
                 .isInstanceOf(SystemDownException.class).hasMessageContaining("status.system2.noKey");
+        when(keys.system2()).thenReturn(new KeyStore.Connection("https://visitor.example/v1", "", false));
+        assertThatThrownBy(() -> client(m -> answer("x")).generate("sys", "q"))
+                .isInstanceOf(SystemDownException.class).hasMessageContaining("status.ownKeyMissing");
         assertThat(called).isEmpty();
     }
 }

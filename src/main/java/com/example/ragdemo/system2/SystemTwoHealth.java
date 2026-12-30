@@ -24,13 +24,13 @@ public class SystemTwoHealth {
     }
 
     public ServiceStatus check() {
-        if (keys.system2Key().isBlank()) {
-            return ServiceStatus.down(SYSTEM2, "status.system2.noKey");
-        }
-        String base = keys.system2BaseUrl();
+        KeyStore.Connection connection = keys.system2();
+        String missing = connection.missing("status.system2.noKey");
+        if (missing != null) return ServiceStatus.down(SYSTEM2, missing);
+        String base = connection.url();
         String path = base.contains("openrouter.ai") ? "/key" : "/models";
         try {
-            HttpResponse<String> response = Http.get(base + path, keys.system2Key(), Duration.ofSeconds(15));
+            HttpResponse<String> response = Http.get(base + path, connection.key(), Duration.ofSeconds(15));
             return switch (response.statusCode()) {
                 case 200 -> ServiceStatus.ready(SYSTEM2, "status.system2.ready", keys.system2Models().getFirst());
                 case 401, 403 -> ServiceStatus.down(SYSTEM2, "status.invalidKey");

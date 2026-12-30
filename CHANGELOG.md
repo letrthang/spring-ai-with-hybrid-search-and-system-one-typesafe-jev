@@ -6,6 +6,16 @@ the project uses [Semantic Versioning](https://semver.org/). Branches: `develop`
 
 ## [Unreleased]
 
+### Security
+- **The site owner's OpenRouter and Weaviate keys are sent to the owner's addresses only.** Before, an address typed in
+  🔑 Key Management without a key was called with the owner's key. Now an address of your own needs a key of your own;
+  without it nothing that needs a key is called. System 1 already worked this way. The address and its key are also read
+  together, so a change made during a call cannot mix them.
+
+### Changed
+- 🔑 Key Management warns when an address of your own has no key: in the ℹ️ lessons, under the key field, when you save
+  and in the status. A new address forgets the key typed for the old one, so enter both.
+
 ## [1.3.1] — 2026-12-30
 
 ### Added

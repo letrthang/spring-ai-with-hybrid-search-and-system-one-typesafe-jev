@@ -44,11 +44,12 @@ public class WeaviateSchema {
 
     /** The live schema, or null when the collection does not exist yet. */
     public Schema fetch() {
-        String key = keys.weaviateKey();
-        if (keys.weaviateUrl().isBlank() || key.isBlank()) throw new SystemDownException(WEAVIATE, "status.weaviate.noKey");
-        String url = WeaviateHealth.withScheme(keys.weaviateUrl()) + "/v1/schema/" + DemoDocCollection.NAME;
+        KeyStore.Connection connection = keys.weaviate();
+        String missing = connection.missing("status.weaviate.noKey");
+        if (missing != null) throw new SystemDownException(WEAVIATE, missing);
+        String url = KeyStore.withScheme(connection.url()) + "/v1/schema/" + DemoDocCollection.NAME;
         try {
-            HttpResponse<String> response = Http.get(url, key, Duration.ofSeconds(15));
+            HttpResponse<String> response = Http.get(url, connection.key(), Duration.ofSeconds(15));
             if (response.statusCode() == 404) return null;
             if (response.statusCode() == 401 || response.statusCode() == 403) {
                 throw new SystemDownException(WEAVIATE, "status.invalidKey");
