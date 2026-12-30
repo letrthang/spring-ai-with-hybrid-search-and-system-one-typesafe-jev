@@ -63,8 +63,7 @@ class WeaviateIT {
 
         url = "http://" + weaviate.getHost() + ":" + weaviate.getMappedPort(8080);
         keys = mock(KeyStore.class);
-        when(keys.weaviateUrl()).thenReturn(url);
-        when(keys.weaviateKey()).thenReturn(KEY);
+        when(keys.weaviate()).thenReturn(new KeyStore.Connection(url, KEY, true));
         int grpc = weaviate.getMappedPort(50051);
         connector = new WeaviateConnector(keys) {
             @Override
@@ -162,8 +161,7 @@ class WeaviateIT {
     @Test
     void wrongKeyIsReportedAsInvalid() {
         KeyStore wrong = mock(KeyStore.class);
-        when(wrong.weaviateUrl()).thenReturn(url);
-        when(wrong.weaviateKey()).thenReturn("not-the-key");
+        when(wrong.weaviate()).thenReturn(new KeyStore.Connection(url, "not-the-key", true));
         assertThat(new WeaviateHealth(wrong, connector).check().reason().key()).isEqualTo("status.invalidKey");
     }
 }

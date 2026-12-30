@@ -40,6 +40,11 @@ public class InfoHint extends Button {
         Div body = new Div(
                 section(Tr.t("hint.label.what"), hint.what()),
                 section(Tr.t("hint.label.does"), hint.does()));
+        if (hint.warning() != null) {
+            Paragraph warning = text("⚠️ " + hint.warning());
+            warning.addClassNames("rd-hint-warning", "p-3");
+            body.addComponentAsFirst(warning);
+        }
         if (!hint.links().isEmpty()) {
             Div chips = new Div();
             chips.addClassNames("flex", "flex-wrap", "gap-1");

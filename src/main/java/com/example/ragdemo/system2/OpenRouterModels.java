@@ -44,11 +44,12 @@ public class OpenRouterModels {
 
     /** Free models first, then paid; each group by name. Throws if the list cannot be loaded. */
     public synchronized List<ModelInfo> list() throws Exception {
-        String base = keys.system2BaseUrl();
+        KeyStore.Connection connection = keys.system2();
+        String base = connection.url();
         if (base.equals(cachedFor) && cachedAt.plus(Duration.ofMinutes(CACHE_MINUTES)).isAfter(Instant.now())) {
             return cached;
         }
-        HttpResponse<String> response = Http.get(base + "/models", keys.system2Key(), Duration.ofSeconds(20));
+        HttpResponse<String> response = Http.get(base + "/models", connection.key(), Duration.ofSeconds(20));
         if (response.statusCode() != 200) throw new IllegalStateException("model list: HTTP " + response.statusCode());
         cached = parse(response.body());
         cachedFor = base;

@@ -104,11 +104,15 @@ You only need **two accounts**. Everything else works out of the box.
 | ☁️ | **Hosting** | Render (free plan) | nothing to run locally | — |
 
 Enter everything in the app's **🔑 Key Management** menu (System 2 models are picked from a dropdown — 🆓 free first,
-💲 paid below). Keys are saved in the app's local file DB and read on every API call. Default keys can come from
+💲 paid below). Keys are kept in memory only and read on every API call. Default keys can come from
 environment variables (`RAGDEMO_WEAVIATE_URL`, `RAGDEMO_WEAVIATE_KEY`, `RAGDEMO_OPENROUTER_KEY`, `RAGDEMO_SYSTEM1_HF_TOKEN`,
 `RAGDEMO_SYSTEM1_KEY` — on Render:
-service → **Environment**); a key saved in 🔑 Key Management wins over them, 🗑 Clear goes back to them. Render's disk
-is not persistent, so saved keys are lost on a restart or redeploy; the environment defaults stay.
+service → **Environment**); a key saved in 🔑 Key Management wins over them, 🗑 Clear goes back to them. Saved keys are
+lost on a restart or redeploy; the environment defaults stay.
+
+**Your own address needs your own key.** The environment keys are sent to the environment (or built-in) addresses only.
+An address typed in 🔑 Key Management gets only the key typed with it; without one the page warns and the service stays
+offline. A new address forgets the key typed for the old one.
 
 ### Quick start
 
@@ -174,7 +178,7 @@ X-API-Key: <SERVICE_API_KEY>           # this app's own service key — checked 
 
 **Default:** OpenRouter at `https://openrouter.ai/api/v1` with free models. Only the API key is needed.
 
-**Your own (optional):** any OpenAI-compatible endpoint, e.g. Ollama (`http://localhost:11434/v1`). Set the base URL and model in 🔑 Key Management → System 2 → Advanced.
+**Your own (optional):** any OpenAI-compatible endpoint, e.g. Ollama (`http://localhost:11434/v1`). Set the base URL and model in 🔑 Key Management → System 2 → Advanced, and enter its API key. If it needs no key, enter any text.
 
 > `localhost` URLs only work when the web app runs on your own machine, not on Render.
 
