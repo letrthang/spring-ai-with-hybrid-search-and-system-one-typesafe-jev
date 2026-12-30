@@ -23,8 +23,7 @@ class WeaviateConnectorTest {
     final List<WeaviateClient> opened = new ArrayList<>();
 
     WeaviateConnector connector() {
-        when(keys.weaviateUrl()).thenReturn("https://demo.weaviate.cloud");
-        when(keys.weaviateKey()).thenReturn("key");
+        when(keys.weaviate()).thenReturn(new KeyStore.Connection("https://demo.weaviate.cloud", "key", true));
         return new WeaviateConnector(keys) {
             @Override
             protected WeaviateClient open(String url, String key) {

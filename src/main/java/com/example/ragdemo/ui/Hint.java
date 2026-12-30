@@ -70,6 +70,11 @@ public enum Hint {
         return Tr.t("hint." + name() + ".theory");
     }
 
+    /** A warning shown at the top of the lesson, or null. */
+    public String warning() {
+        return this == KEYS || this == OWN_KEYS ? Tr.t("keys.ownKeyRule") : null;
+    }
+
     /** A short name, for "Linked to" chips. */
     public String shortName() {
         return Tr.t("hint." + name() + ".name");

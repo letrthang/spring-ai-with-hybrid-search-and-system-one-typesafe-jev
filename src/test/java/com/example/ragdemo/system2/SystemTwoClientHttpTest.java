@@ -32,6 +32,7 @@ class SystemTwoClientHttpTest {
     final List<String> seen = new CopyOnWriteArrayList<>();   // "Bearer key | request body"
     final KeyStore keys = mock(KeyStore.class);
     SystemTwoClient client;
+    String base;
 
     @BeforeEach
     void start() throws IOException {
@@ -46,7 +47,7 @@ class SystemTwoClientHttpTest {
             exchange.close();
         });
         server.start();
-        when(keys.system2BaseUrl()).thenReturn("http://127.0.0.1:" + server.getAddress().getPort() + "/v1");
+        base = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1";
         when(keys.system2Models()).thenReturn(List.of("a:free", "b:free"));
         client = new SystemTwoClient(keys);
     }
@@ -57,33 +58,35 @@ class SystemTwoClientHttpTest {
         server.stop(0);
     }
 
+    void useKey(String key) {
+        when(keys.system2()).thenReturn(new KeyStore.Connection(base, key, true));
+    }
+
     @Test
     void sendsTheModelAndKey_andReusesTheClientsForTheSameKey() {
-        when(keys.system2Key()).thenReturn("key-one");
+        useKey("key-one");
         SystemTwoClient.Answer answer = client.generate("system", "question");
         assertThat(answer.text()).isEqualTo("Hello [1]");
         assertThat(answer.model()).isEqualTo("a:free");
         assertThat(seen.getFirst()).startsWith("Bearer key-one | ").contains("\"model\":\"a:free\"");
 
-        String base = keys.system2BaseUrl();
         assertThat(client.chatModel(base, "key-one")).isSameAs(client.chatModel(base, "key-one"));
     }
 
     @Test
     void aNewKeyClosesTheStaleClientsAndOpensNewOnes() {
-        String base = keys.system2BaseUrl();
         var first = client.chatModel(base, "key-one");
         var second = client.chatModel(base, "key-two");   // key-one's clients are closed before these open
         assertThat(second).isNotSameAs(first);
 
-        when(keys.system2Key()).thenReturn("key-two");
+        useKey("key-two");
         assertThat(client.generate("system", "question").text()).isEqualTo("Hello [1]");
         assertThat(seen.getLast()).startsWith("Bearer key-two | ");
     }
 
     @Test
     void manyAnswersLeaveNoThreadsOrConnectionPoolsBehind() {
-        when(keys.system2Key()).thenReturn("key-one");
+        useKey("key-one");
         client.generate("system", "warm-up");   // one client pair: its OkHttp threads start once
         int before = Thread.activeCount();
         for (int i = 0; i < 30; i++) client.generate("system", "question " + i);
