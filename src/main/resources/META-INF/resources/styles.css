@@ -283,9 +283,10 @@
 @media (max-width: 1100px) { .rd-version { display: none; } .rd-version-drawer { display: inline-block; } }
 .rd-logo { height: 22px; width: auto; display: block; }
 .rd-logo-label { display: none; font-size: .8rem; font-weight: 600; color: var(--aura-secondary-text, #64748b); }
-/* four logos with names need room beside the centred title: names only on very wide screens, icons (with tooltips) below */
-@media (min-width: 1800px) { .rd-logo-label { display: inline; } }
+/* five logos with names need room beside the centred title: names only on very wide screens, icons (with tooltips) below */
+@media (min-width: 1900px) { .rd-logo-label { display: inline; } }
 .rd-built-with a { text-decoration: none; border-radius: 8px; padding: 4px 6px; transition: background .15s ease; }
+@media (max-width: 1300px) { .rd-built-with a { padding: 4px 3px; } }
 .rd-built-with a:hover { background: color-mix(in srgb, var(--vaadin-text-color) 7%, transparent); }
 @media (max-width: 640px) { .rd-brand-center { max-width: calc(100% - 150px); } .rd-brand-sub { display: none; } }
 .rd-brand-text { position: relative; z-index: 1; text-align: center; gap: 1px; }
